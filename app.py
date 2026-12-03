@@ -1,10 +1,12 @@
-import os
+from pathlib import Path
 import streamlit as st
 import pickle
 import pandas as pd
 import requests
 import random
 import altair as alt
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 # Page Configuration
 st.set_page_config(
@@ -153,19 +155,51 @@ st.markdown("""
 # Load Data
 @st.cache_resource
 def load_data():
-    if os.path.exists(os.path.join('model', 'movies.pkl')) and os.path.exists(os.path.join('model', 'similarity.pkl')):
-        movies_path = os.path.join('model', 'movies.pkl')
-        sim_path = os.path.join('model', 'similarity.pkl')
-    else:
-        movies_path = 'movies.pkl'
-        sim_path = 'similarity.pkl'
+    app_dir = Path(__file__).resolve().parent
+    model_dir = app_dir / "model"
+    movies_path = model_dir / "movies.pkl"
+    if not movies_path.is_file():
+        movies_path = app_dir / "movies.pkl"
 
-    movies = pickle.load(open(movies_path, 'rb'))
-    similarity = pickle.load(open(sim_path, 'rb'))
+    if not movies_path.is_file():
+        raise FileNotFoundError(
+            f"Movie data was not found at {model_dir / 'movies.pkl'} or "
+            f"{app_dir / 'movies.pkl'}."
+        )
+
+    with movies_path.open("rb") as movies_file:
+        movies = pickle.load(movies_file)
+
+    similarity_paths = (model_dir / "similarity.pkl", app_dir / "similarity.pkl")
+    similarity_path = next((path for path in similarity_paths if path.is_file()), None)
+    if similarity_path is not None:
+        with similarity_path.open("rb") as similarity_file:
+            similarity = pickle.load(similarity_file)
+    else:
+        if "tags" not in movies.columns:
+            raise ValueError(
+                "The movie data has no 'tags' column to rebuild the similarity matrix."
+            )
+        with st.spinner("Building the movie similarity matrix for first launch..."):
+            vectors = CountVectorizer(
+                max_features=5000, stop_words="english"
+            ).fit_transform(movies["tags"].fillna("").astype(str))
+            similarity = cosine_similarity(vectors)
+
+    expected_shape = (len(movies), len(movies))
+    if similarity.shape != expected_shape:
+        raise ValueError(
+            f"The similarity matrix has shape {similarity.shape}; "
+            f"expected {expected_shape} for the movie data."
+        )
     return movies, similarity
 
 
-movies, similarity = load_data()
+try:
+    movies, similarity = load_data()
+except (FileNotFoundError, ValueError) as error:
+    st.error(f"Could not load the movie recommendation data: {error}")
+    st.stop()
 movie_titles = list(movies['title'].values)
 
 
@@ -266,7 +300,7 @@ with st.sidebar:
     top_n = st.slider("Number of Recommendations:", min_value=4, max_value=10, value=5, step=1)
 
     st.markdown("#### 🎲 Feeling Adventurous?")
-    if st.button("Surprise Me!", use_container_width=True, type="secondary"):
+    if st.button("Surprise Me!", width="stretch", type="secondary"):
         st.session_state.current_movie = random.choice(movie_titles)
         st.session_state.cached_recommendations = None
         st.rerun()
@@ -323,7 +357,9 @@ with col_search:
 with col_btn:
     st.write("")
     st.write("")
-    recommend_clicked = st.button("Get Recommendations 🚀", type="primary", use_container_width=True)
+    recommend_clicked = st.button(
+        "Get Recommendations 🚀", type="primary", width="stretch"
+    )
 
 
 # Interactive Spotlight Card for Selected Movie
@@ -333,7 +369,7 @@ with st.container():
     st.markdown("#### 🎯 Currently Selected Movie")
     spot_col1, spot_col2 = st.columns([1, 4], gap="large")
     with spot_col1:
-        st.image(selected_details["poster"], use_container_width=True)
+        st.image(selected_details["poster"], width="stretch")
     with spot_col2:
         st.markdown(f"### {selected_details['title']}")
         st.markdown(
@@ -378,7 +414,7 @@ if recommend_clicked or (st.session_state.cached_recommendations is not None and
             cols = st.columns(len(batch), gap="medium")
             for col, item in zip(cols, batch):
                 with col:
-                    st.image(item["poster"], use_container_width=True)
+                    st.image(item["poster"], width="stretch")
                     st.markdown(f"**{item['title']}**")
                     st.markdown(
                         f"<div class='meta-badges'>"
@@ -415,7 +451,7 @@ if recommend_clicked or (st.session_state.cached_recommendations is not None and
             tooltip=["Movie", "Match Percentage (%)", "IMDb Rating"]
         ).properties(height=350)
 
-        st.altair_chart(chart, use_container_width=True)
+        st.altair_chart(chart, width="stretch")
 
         m_col1, m_col2, m_col3 = st.columns(3)
         top_match = recommendations[0]

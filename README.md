@@ -109,9 +109,9 @@ pip install -r requirements.txt
 
 ### 4. Generate the Similarity Matrix (`similarity.pkl`)
 
-- `model/movies.pkl` is included in the repository.
-- `similarity.pkl` (~184 MB) is excluded from the Git repository via `.gitignore` to keep the repository lightweight and within GitHub upload limits.
-- To generate `model/similarity.pkl` locally, open and run the notebook:
+- `model/movies.pkl` is included in the repository. The large similarity matrix (~184 MB) is excluded from Git.
+- The app automatically rebuilds the matrix from the processed movie tags on first startup when the pickle is not available. This may make the first launch take longer; subsequent launches in the same process use Streamlit's cache.
+- To generate `model/similarity.pkl` locally instead, open and run the notebook:
   ```bash
   jupyter notebook movie_recomader_system.ipynb
   ```
@@ -123,6 +123,14 @@ streamlit run app.py
 ```
 
 The application will launch in your default web browser at `http://localhost:8501`.
+
+## ☁️ Deploy on Streamlit Community Cloud
+
+1. Push this repository to GitHub with `app.py`, `requirements.txt`, and the tracked `model/movies.pkl` file.
+2. In [Streamlit Community Cloud](https://share.streamlit.io/), create an app from the repository's `main` branch and set the main file path to `app.py`.
+3. Deploy. The similarity matrix does not need to be uploaded: the app builds it from `model/movies.pkl` if it is missing.
+
+Keep the repository's large `model/similarity.pkl` out of Git; the deployed app will recreate it in memory during startup.
 
 ---
 
@@ -151,7 +159,7 @@ Certain Internet Service Providers (notably in India) block or route DNS queries
 <details>
 <summary><b>How does app.py locate the model files?</b></summary>
 <p>
-<code>app.py</code> automatically checks for <code>model/movies.pkl</code> and <code>model/similarity.pkl</code>. If present in a subfolder or root directory, it loads them seamlessly.
+<code>app.py</code> loads <code>model/movies.pkl</code> (or the root-level <code>movies.pkl</code>). It loads a saved similarity matrix from <code>model/similarity.pkl</code> or the repository root when available, and otherwise rebuilds it from the processed tags.
 </p>
 </details>
 
