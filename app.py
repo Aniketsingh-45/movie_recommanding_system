@@ -16,142 +16,6 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for Dark Cinematic UI / UX
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-
-    html, body, [class*="css"] {
-        font-family: 'Inter', sans-serif;
-    }
-
-    /* Gradient Hero Banner */
-    .hero-container {
-        background: linear-gradient(135deg, rgba(30, 27, 75, 0.85) 0%, rgba(15, 16, 35, 0.95) 100%);
-        border: 1px solid rgba(99, 102, 241, 0.25);
-        border-radius: 16px;
-        padding: 2rem 2.5rem;
-        margin-bottom: 2rem;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    }
-    
-    .hero-badge {
-        display: inline-block;
-        background: rgba(99, 102, 241, 0.2);
-        border: 1px solid rgba(129, 140, 248, 0.4);
-        color: #a5b4fc;
-        padding: 0.35rem 0.85rem;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        margin-bottom: 0.75rem;
-        text-transform: uppercase;
-    }
-
-    .hero-title {
-        font-size: 2.4rem;
-        font-weight: 800;
-        background: linear-gradient(90deg, #ffffff 0%, #cbd5e1 50%, #818cf8 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 0.5rem;
-    }
-
-    .hero-subtitle {
-        color: #94a3b8;
-        font-size: 1.05rem;
-        margin-bottom: 0;
-        line-height: 1.6;
-    }
-
-    /* Spotlight Card for Selected Movie */
-    .spotlight-card {
-        background: rgba(30, 41, 59, 0.5);
-        border: 1px solid rgba(99, 102, 241, 0.25);
-        border-radius: 14px;
-        padding: 1.5rem;
-        margin-bottom: 2rem;
-        backdrop-filter: blur(10px);
-    }
-
-    /* Badges */
-    .meta-badges {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin: 6px 0 10px 0;
-    }
-    .badge-rating {
-        background: linear-gradient(135deg, #f59e0b, #d97706);
-        color: #000000 !important;
-        font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-size: 0.78rem;
-        display: inline-flex;
-        align-items: center;
-    }
-    .badge-year {
-        background: #334155;
-        color: #e2e8f0 !important;
-        font-weight: 600;
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-size: 0.78rem;
-    }
-    .badge-match {
-        background: linear-gradient(135deg, #10b981, #059669);
-        color: #ffffff !important;
-        font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-size: 0.78rem;
-    }
-    .badge-genre {
-        background: rgba(99, 102, 241, 0.2);
-        color: #c7d2fe !important;
-        border: 1px solid rgba(99, 102, 241, 0.3);
-        padding: 2px 7px;
-        border-radius: 6px;
-        font-size: 0.72rem;
-        font-weight: 500;
-    }
-
-    /* Movie Poster Styling */
-    div[data-testid="stImage"] img {
-        border-radius: 12px;
-        transition: transform 0.28s ease, box-shadow 0.28s ease;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-        object-fit: cover;
-        width: 100%;
-    }
-    div[data-testid="stImage"] img:hover {
-        transform: translateY(-5px) scale(1.025);
-        box-shadow: 0 14px 28px rgba(99, 102, 241, 0.35);
-    }
-
-    /* Sidebar info box */
-    .sidebar-info {
-        background: rgba(15, 23, 42, 0.7);
-        border: 1px solid rgba(51, 65, 85, 0.8);
-        border-radius: 10px;
-        padding: 1rem;
-        margin-top: 1rem;
-        font-size: 0.85rem;
-        color: #94a3b8;
-    }
-
-    /* Button Primary Styling */
-    .stButton > button {
-        border-radius: 10px;
-        font-weight: 600;
-        transition: all 0.2s ease;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-
 # Load Data
 @st.cache_resource
 def load_data():
@@ -201,6 +65,7 @@ except (FileNotFoundError, ValueError) as error:
     st.error(f"Could not load the movie recommendation data: {error}")
     st.stop()
 movie_titles = list(movies['title'].values)
+default_movie = "Avatar" if "Avatar" in movie_titles else movie_titles[0]
 
 
 # Fetch Movie Details & Poster with Caching
@@ -281,163 +146,210 @@ def recommend(movie, top_n=5):
     return recommendations
 
 
-# Session State Management
-if "current_movie" not in st.session_state:
-    st.session_state.current_movie = "Avatar"
-if "last_recommended_for" not in st.session_state:
-    st.session_state.last_recommended_for = None
-if "cached_recommendations" not in st.session_state:
+def rating_value(item):
+    try:
+        return float(item["rating"])
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def explore_recommendation(movie):
+    st.session_state.current_movie = movie
+    st.session_state.movie_picker = movie
     st.session_state.cached_recommendations = None
+    st.session_state.last_recommended_for = None
+    st.session_state.last_recommended_count = None
+    st.session_state.auto_recommend = True
+
+
+# Session State Management
+st.session_state.setdefault("current_movie", default_movie)
+st.session_state.setdefault("movie_picker", st.session_state.current_movie)
+st.session_state.setdefault("last_recommended_for", None)
+st.session_state.setdefault("last_recommended_count", None)
+st.session_state.setdefault("cached_recommendations", None)
+st.session_state.setdefault("auto_recommend", False)
 
 
 # Sidebar Controls
 with st.sidebar:
-    st.markdown("### 🎬 CineMatch Hub")
-    st.caption("AI-Powered Content-Based Recommender")
-    st.divider()
+    st.markdown("### CineMatch")
+    st.caption("YOUR PERSONAL MOVIE GUIDE")
 
-    st.markdown("#### ⚙️ Settings")
-    top_n = st.slider("Number of Recommendations:", min_value=4, max_value=10, value=5, step=1)
+    st.markdown("#### Tune your list")
+    top_n = st.slider("Movies to show", min_value=4, max_value=10, value=5, step=1)
 
-    st.markdown("#### 🎲 Feeling Adventurous?")
+    st.markdown("#### Feeling adventurous?")
     if st.button("Surprise Me!", width="stretch", type="secondary"):
         st.session_state.current_movie = random.choice(movie_titles)
+        st.session_state.movie_picker = st.session_state.current_movie
         st.session_state.cached_recommendations = None
+        st.session_state.last_recommended_for = None
+        st.session_state.last_recommended_count = None
         st.rerun()
 
     st.divider()
-    st.markdown("#### 📊 Dataset Metrics")
+    st.markdown("#### Behind the picks")
     c1, c2 = st.columns(2)
     c1.metric("Indexed Movies", f"{len(movies):,}")
     c2.metric("Features", "5,000")
 
-    st.markdown("""
-    <div class="sidebar-info">
-        <b>Engine:</b> Cosine Similarity over Bag-of-Words vectors.<br>
-        <b>Metadata:</b> Cast, Director, Genres, Keywords & Plot Tags.
-    </div>
-    """, unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown("**Powered by content similarity**")
+        st.caption("Cast, directors, genres, keywords, and plot tags.")
 
     st.divider()
     st.markdown("[🔗 GitHub Repository](https://github.com/Aniketsingh-45/movie_recommanding_system)")
 
 
 # Hero Section
-st.markdown("""
-<div class="hero-container">
-    <span class="hero-badge">✨ Machine Learning Discovery</span>
-    <h1 class="hero-title">Discover Movies You'll Love</h1>
-    <p class="hero-subtitle">
-        Intelligent content-based recommendations powered by NLP, CountVectorizer, and Cosine Distance.
-        Select your favorite movie below to find similar titles.
-    </p>
-</div>
-""", unsafe_allow_html=True)
+with st.container(border=True):
+    st.badge("THE CINEMATCH EDITION", icon=":material/local_movies:", color="orange")
+    st.title("A better kind of movie night.")
+    st.write(
+        "Tell us what you love. We'll find the stories, worlds, and filmmakers "
+        "you might want to spend an evening with."
+    )
 
+st.markdown("#### Start with a favorite")
+quick_picks = ["The Dark Knight", "Inception", "Interstellar", "The Avengers"]
+with st.container(horizontal=True):
+    for quick_pick in quick_picks:
+        if quick_pick in movie_titles and st.button(
+            quick_pick, key=f"quick_pick_{quick_pick}", type="tertiary"
+        ):
+            st.session_state.current_movie = quick_pick
+            st.session_state.movie_picker = quick_pick
+            st.session_state.cached_recommendations = None
+            st.session_state.last_recommended_for = None
+            st.session_state.last_recommended_count = None
+            st.rerun()
 
 # Main Search & Interactive Selector
 col_search, col_btn = st.columns([4, 1], gap="medium")
-
-# Determine default selectbox index safely
-current_index = 0
-if st.session_state.current_movie in movie_titles:
-    current_index = movie_titles.index(st.session_state.current_movie)
 
 with col_search:
     selected_movie = st.selectbox(
         "Search or pick a movie:",
         options=movie_titles,
-        index=current_index,
+        key="movie_picker",
         help="Type to search among 4,800+ movies"
     )
     if selected_movie != st.session_state.current_movie:
         st.session_state.current_movie = selected_movie
         st.session_state.cached_recommendations = None
+        st.session_state.last_recommended_for = None
+        st.session_state.last_recommended_count = None
 
 with col_btn:
     st.write("")
     st.write("")
     recommend_clicked = st.button(
-        "Get Recommendations 🚀", type="primary", width="stretch"
+        "Find my next movie", type="primary", width="stretch",
+        icon=":material/arrow_forward:"
     )
 
 
 # Interactive Spotlight Card for Selected Movie
 selected_details = get_movie_details(st.session_state.current_movie)
 
-with st.container():
-    st.markdown("#### 🎯 Currently Selected Movie")
+with st.container(border=True):
+    st.markdown("#### Your starting point")
     spot_col1, spot_col2 = st.columns([1, 4], gap="large")
     with spot_col1:
         st.image(selected_details["poster"], width="stretch")
     with spot_col2:
-        st.markdown(f"### {selected_details['title']}")
-        st.markdown(
-            f"<div class='meta-badges'>"
-            f"<span class='badge-rating'>⭐ {selected_details['rating']} / 10</span> "
-            f"<span class='badge-year'>📅 {selected_details['year']}</span> "
-            f"<span class='badge-genre'>🏷️ {selected_details['genre']}</span>"
-            f"</div>",
-            unsafe_allow_html=True
-        )
+        st.subheader(selected_details["title"])
+        with st.container(horizontal=True):
+            st.badge(f"⭐ {selected_details['rating']} / 10", color="orange")
+            st.badge(f"📅 {selected_details['year']}", color="gray")
+            st.badge(f"🏷️ {selected_details['genre']}", color="violet")
         st.markdown(f"**Director:** {selected_details['director']} | **Cast:** {selected_details['actors']}")
         st.write(selected_details['plot'])
 
-st.divider()
-
-
 # Perform Recommendation on Click or Load from Cache
-if recommend_clicked or (st.session_state.cached_recommendations is not None and st.session_state.last_recommended_for == st.session_state.current_movie):
-    if recommend_clicked:
+should_recommend = recommend_clicked or st.session_state.auto_recommend or (
+    st.session_state.cached_recommendations is not None
+    and (
+        st.session_state.last_recommended_for != st.session_state.current_movie
+        or st.session_state.last_recommended_count != top_n
+    )
+)
+
+if should_recommend or (
+    st.session_state.cached_recommendations is not None
+    and st.session_state.last_recommended_for == st.session_state.current_movie
+    and st.session_state.last_recommended_count == top_n
+):
+    if should_recommend:
         with st.spinner("Analyzing similarity vectors and gathering posters..."):
             recommendations = recommend(st.session_state.current_movie, top_n=top_n)
             st.session_state.cached_recommendations = recommendations
             st.session_state.last_recommended_for = st.session_state.current_movie
+            st.session_state.last_recommended_count = top_n
+            st.session_state.auto_recommend = False
     else:
         recommendations = st.session_state.cached_recommendations
 
+    sort_order = st.segmented_control(
+        "Sort recommendations",
+        options=["Best match", "Top rated"],
+        default="Best match",
+        key="recommendation_sort",
+    )
+    if sort_order == "Top rated":
+        recommendations = sorted(
+            recommendations,
+            key=lambda item: (rating_value(item), item["match_percent"]),
+            reverse=True,
+        )
+
     # Navigation Tabs
     tab_rec, tab_analytics, tab_engine = st.tabs([
-        "🍿 Recommended Movies",
-        "📊 Similarity Analytics",
-        "🧠 How the Engine Works"
+        "Recommended movies",
+        "Match insights",
+        "How it works"
     ])
 
     # Tab 1: Visual Recommendations Grid
     with tab_rec:
-        st.markdown(f"### Movies Similar to *{st.session_state.current_movie}*")
+        st.markdown(f"### Similar to *{st.session_state.current_movie}*")
         
-        # Display in rows of 5 cards
-        cols_per_row = 5
+        # Use compact four-card rows to keep movie details readable.
+        cols_per_row = 4
         for row_start in range(0, len(recommendations), cols_per_row):
             batch = recommendations[row_start:row_start + cols_per_row]
             cols = st.columns(len(batch), gap="medium")
-            for col, item in zip(cols, batch):
+            for item_index, (col, item) in enumerate(zip(cols, batch), start=row_start):
                 with col:
-                    st.image(item["poster"], width="stretch")
-                    st.markdown(f"**{item['title']}**")
-                    st.markdown(
-                        f"<div class='meta-badges'>"
-                        f"<span class='badge-rating'>⭐ {item['rating']}</span> "
-                        f"<span class='badge-year'>{item['year']}</span> "
-                        f"<span class='badge-match'>🎯 {item['match_percent']}%</span>"
-                        f"</div>",
-                        unsafe_allow_html=True
-                    )
-                    with st.expander("📖 Synopsis"):
-                        st.markdown(f"**Genre:** {item['genre']}")
-                        st.markdown(f"**Director:** {item['director']}")
-                        st.caption(item['plot'])
+                    with st.container(border=True):
+                        st.image(item["poster"], width="stretch")
+                        st.markdown(f"**{item['title']}**")
+                        with st.container(horizontal=True):
+                            st.badge(f"⭐ {item['rating']}", color="orange")
+                            st.badge(f"{item['match_percent']}% match", color="green")
+                        with st.expander("Synopsis"):
+                            st.markdown(f"**Genre:** {item['genre']}")
+                            st.markdown(f"**Director:** {item['director']}")
+                            st.caption(item['plot'])
+                        st.button(
+                            "Explore this movie",
+                            key=f"explore_{item_index}",
+                            width="stretch",
+                            icon=":material/arrow_forward:",
+                            on_click=explore_recommendation,
+                            args=(item["title"],),
+                        )
 
     # Tab 2: Similarity Analytics
     with tab_analytics:
-        st.markdown("### 📊 Similarity Match Comparison")
+        st.markdown("### Match comparison")
         st.caption(f"Cosine similarity scores measured against **{st.session_state.current_movie}**")
 
         chart_df = pd.DataFrame({
             "Movie": [m["title"] for m in recommendations],
             "Match Percentage (%)": [m["match_percent"] for m in recommendations],
-            "IMDb Rating": [float(m["rating"]) if m["rating"] != "N/A" else 0.0 for m in recommendations]
+            "IMDb Rating": [rating_value(m) for m in recommendations]
         })
 
         chart = alt.Chart(chart_df).mark_bar(
@@ -454,7 +366,7 @@ if recommend_clicked or (st.session_state.cached_recommendations is not None and
         st.altair_chart(chart, width="stretch")
 
         m_col1, m_col2, m_col3 = st.columns(3)
-        top_match = recommendations[0]
+        top_match = max(recommendations, key=lambda item: item["match_percent"])
         avg_match = round(sum([m["match_percent"] for m in recommendations]) / len(recommendations), 1)
         m_col1.metric("Highest Similarity Match", f"{top_match['title']}", f"{top_match['match_percent']}%")
         m_col2.metric("Average Recommendation Match", f"{avg_match}%")
@@ -462,7 +374,7 @@ if recommend_clicked or (st.session_state.cached_recommendations is not None and
 
     # Tab 3: Engine Deep Dive
     with tab_engine:
-        st.markdown("### 🧠 How Content-Based Filtering Works")
+        st.markdown("### How content-based filtering works")
         st.markdown("""
         This recommendation engine computes similarities using **natural language processing (NLP)** and **vector space modeling**:
         
@@ -484,4 +396,7 @@ if recommend_clicked or (st.session_state.cached_recommendations is not None and
         st.info("The closer the cosine value is to 1, the more similar the themes, crew, and narrative tags between the movies.")
 
 else:
-    st.info("👆 Click **'Get Recommendations 🚀'** above to explore similar movies!")
+    st.info(
+        "Choose a movie and select **Find my next movie** to get a hand-picked list.",
+        icon=":material/lightbulb:",
+    )

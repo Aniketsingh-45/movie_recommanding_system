@@ -18,13 +18,15 @@
 ## 🌟 Key Highlights
 
 - **🎯 Content-Based NLP Filtering**: Recommends movies using Cosine Similarity calculated over a 5,000-dimensional Bag-of-Words vector space.
+- **⚡ Quick Movie Discovery**: Jump into popular picks, then continue exploring directly from any recommendation.
+- **↕️ Flexible Results**: Sort recommendations by strongest match or highest rating, and adjust the number of results interactively.
 - **🖼️ Real-Time Poster & Metadata Fetching**: Live integration with OMDb and TMDb APIs to display official movie posters, IMDb ratings, release years, directors, and plot synopses.
 - **🎬 Selected Movie Spotlight**: Instant preview card showcasing details of your selected movie before generating recommendations.
 - **🎲 Surprise Me Mode**: Random movie discovery button to quickly explore titles from the 4,800+ indexed movie collection.
 - **📊 Interactive Similarity Analytics**: Visual Altair bar charts comparing the cosine similarity match percentage across all recommended titles.
 - **⚙️ Configurable Recommendations**: Choose between 4 and 10 recommendations on the fly using the interactive sidebar slider.
 - **⚡ Smart In-Memory Caching**: Powered by Streamlit's `@st.cache_data` and `@st.cache_resource` for zero-latency repeats.
-- **🎨 Glassmorphic Cinematic UI**: Custom dark theme styling with card elevation, hover zoom animations, and responsive layouts.
+- **🎨 Editorial Cinema Design**: A warm paper-inspired palette, serif headlines, a contrasting sidebar, and poster-led movie cards.
 
 ---
 
