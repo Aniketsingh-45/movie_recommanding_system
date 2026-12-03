@@ -173,33 +173,38 @@ st.session_state.setdefault("auto_recommend", False)
 
 # Sidebar Controls
 with st.sidebar:
-    st.markdown("### CineMatch")
+    st.badge("CINEMATCH", icon=":material/local_movies:", color="orange")
     st.caption("YOUR PERSONAL MOVIE GUIDE")
 
-    st.markdown("#### Tune your list")
-    top_n = st.slider("Movies to show", min_value=4, max_value=10, value=5, step=1)
-
-    st.markdown("#### Feeling adventurous?")
-    if st.button("Surprise Me!", width="stretch", type="secondary"):
-        st.session_state.current_movie = random.choice(movie_titles)
-        st.session_state.movie_picker = st.session_state.current_movie
-        st.session_state.cached_recommendations = None
-        st.session_state.last_recommended_for = None
-        st.session_state.last_recommended_count = None
-        st.rerun()
-
-    st.divider()
-    st.markdown("#### Behind the picks")
-    c1, c2 = st.columns(2)
-    c1.metric("Indexed Movies", f"{len(movies):,}")
-    c2.metric("Features", "5,000")
+    with st.container(border=True):
+        st.markdown("#### Your preferences")
+        top_n = st.slider("Recommendations", min_value=4, max_value=10, value=5, step=1)
+        if st.button(
+            "Surprise me",
+            width="stretch",
+            type="primary",
+            icon=":material/shuffle:",
+        ):
+            st.session_state.current_movie = random.choice(movie_titles)
+            st.session_state.movie_picker = st.session_state.current_movie
+            st.session_state.cached_recommendations = None
+            st.session_state.last_recommended_for = None
+            st.session_state.last_recommended_count = None
+            st.rerun()
 
     with st.container(border=True):
-        st.markdown("**Powered by content similarity**")
-        st.caption("Cast, directors, genres, keywords, and plot tags.")
+        st.markdown("#### The collection")
+        c1, c2 = st.columns(2)
+        c1.metric("Movies", f"{len(movies):,}")
+        c2.metric("Features", "5,000")
+        st.caption("Matches use story, genres, cast, and crew.")
 
-    st.divider()
-    st.markdown("[🔗 GitHub Repository](https://github.com/Aniketsingh-45/movie_recommanding_system)")
+    st.link_button(
+        "View project on GitHub",
+        "https://github.com/Aniketsingh-45/movie_recommanding_system",
+        width="stretch",
+        icon=":material/code:",
+    )
 
 
 # Hero Section
@@ -257,7 +262,8 @@ with st.container(border=True):
     st.markdown("#### Your starting point")
     spot_col1, spot_col2 = st.columns([1, 4], gap="large")
     with spot_col1:
-        st.image(selected_details["poster"], width="stretch")
+        with st.container(horizontal_alignment="center"):
+            st.image(selected_details["poster"], width=180)
     with spot_col2:
         st.subheader(selected_details["title"])
         with st.container(horizontal=True):
@@ -323,7 +329,8 @@ if should_recommend or (
             for item_index, (col, item) in enumerate(zip(cols, batch), start=row_start):
                 with col:
                     with st.container(border=True):
-                        st.image(item["poster"], width="stretch")
+                        with st.container(horizontal_alignment="center"):
+                            st.image(item["poster"], width=180)
                         st.markdown(f"**{item['title']}**")
                         with st.container(horizontal=True):
                             st.badge(f"⭐ {item['rating']}", color="orange")
