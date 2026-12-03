@@ -3,13 +3,15 @@
 # 🎬 CineMatch — AI Movie Recommender System
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.30%2B-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.57%2B-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-Machine%20Learning-F7931E?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
 [![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas&logoColor=white)](https://pandas.pydata.org/)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white)](https://github.com/Aniketsingh-45/movie_recommanding_system)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-*An intelligent, content-based movie recommendation engine featuring a modern, dark cinematic interface, real-time poster retrieval, interactive similarity analytics, and vector space NLP filtering.*
+**[🎬 Try CineMatch live](https://movie-recommanding-system1.streamlit.app/)**
+
+*An intelligent, content-based movie recommendation engine featuring an editorial cinema design, real-time poster retrieval, interactive similarity analytics, and vector space NLP filtering.*
 
 ---
 
